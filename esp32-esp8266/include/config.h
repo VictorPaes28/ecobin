@@ -93,7 +93,7 @@
 #define HEARTBEAT_MS       10000   // publica o nivel mesmo sem mudanca
 #define DIAG_MS            30000
 #define JANELA_COLETA_MS   60000   // avisos de coleta dentro deste tempo contam como a mesma coleta
-#define JANELA_MANUAL_MS  900000   // 15 min: esvaziamento detectado ate este tempo apos o botao/painel = mesma coleta
+#define JANELA_MANUAL_MS  900000   // 15 min: duracao maxima da troca do saco (leituras ignoradas apos o botao/painel)
 #define WIFI_TIMEOUT_MS    15000
 #define BACKOFF_MIN_MS      1000   // espera entre tentativas de reconexao (dobra a cada falha)
 #define BACKOFF_MAX_MS     30000

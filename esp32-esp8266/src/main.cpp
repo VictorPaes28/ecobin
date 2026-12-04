@@ -16,6 +16,9 @@
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <sys/time.h>
+#include <errno.h>
+#include <lwip/sockets.h>
+#include <esp_netif.h>
 #include "config.h"
 
 // ================= Tipos =================
@@ -33,6 +36,8 @@ typedef struct {
   bool     sensorOk;   // nivel atual valido? false ate a 1a leitura e apos FALHAS_SENSOR ciclos sem leitura
   int      pico;       // maior nivel (confirmado) desde a ultima coleta
   bool     irOk;       // false quando o IR impede a medicao por mais de IR_TRAVADO_MS
+  bool     trocando;   // troca do saco: botao/painel avisou e a tampa (com o sensor) pode estar fora
+  TickType_t trocaDesde;
 } Lixeira;
 
 // Eventos que nao podem se perder: ficam na fila ate serem publicados
@@ -62,10 +67,53 @@ SemaphoreHandle_t mutexSerial;
 TaskHandle_t      hEsvaziar;
 TaskHandle_t      tarefas[6];     // para o diagnostico de stack
 
-Lixeira lixeira = { 0, 0, NORMAL, LIMIAR_PADRAO, 0, false, 0, true };
+Lixeira lixeira = { 0, 0, NORMAL, LIMIAR_PADRAO, 0, false, 0, true, false, 0 };
 
-WiFiClient   wifiClient;
+// Conexao TCP do MQTT em IPv4 ou IPv6. A WiFiClient do core 2.0.x so sabe abrir conexao IPv4.
+// Quando MQTT_HOST e um endereco IPv6 (tem ':'), esta classe abre o socket IPv6 e entrega a
+// conexao pronta para a WiFiClient, que continua cuidando da leitura e da escrita.
+class ClienteRede : public WiFiClient {
+public:
+  using WiFiClient::connect;
+  int connect(const char* host, uint16_t porta) override {
+    if (!strchr(host, ':')) return WiFiClient::connect(host, porta);
+
+    sockaddr_in6 destino = {};
+    destino.sin6_family = AF_INET6;
+    destino.sin6_port = htons(porta);
+    if (lwip_inet_pton(AF_INET6, host, &destino.sin6_addr) != 1) return 0;
+    // fe80::... (link-local) so vale dentro da rede local: informa por qual interface sair
+    if (destino.sin6_addr.s6_addr[0] == 0xfe && (destino.sin6_addr.s6_addr[1] & 0xc0) == 0x80)
+      destino.sin6_scope_id = esp_netif_get_netif_impl_index(esp_netif_get_handle_from_ifkey("WIFI_STA_DEF"));
+
+    int fd = lwip_socket(AF_INET6, SOCK_STREAM, 0);
+    if (fd < 0) return 0;
+    // Mesmo esquema da WiFiClient: conecta sem bloquear e espera no maximo 3 s (abaixo do watchdog)
+    lwip_fcntl(fd, F_SETFL, lwip_fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
+    if (lwip_connect(fd, (sockaddr*)&destino, sizeof(destino)) < 0 && errno != EINPROGRESS) { lwip_close(fd); return 0; }
+    fd_set escrita;
+    FD_ZERO(&escrita);
+    FD_SET(fd, &escrita);
+    timeval espera = { 3, 0 };
+    int erro = 0;
+    socklen_t tam = sizeof(erro);
+    if (lwip_select(fd + 1, nullptr, &escrita, nullptr, &espera) <= 0 ||
+        lwip_getsockopt(fd, SOL_SOCKET, SO_ERROR, &erro, &tam) < 0 || erro != 0) {
+      lwip_close(fd);
+      return 0;
+    }
+    timeval limite = { 3, 0 };
+    lwip_setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &limite, sizeof(limite));
+    lwip_setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limite, sizeof(limite));
+    lwip_fcntl(fd, F_SETFL, lwip_fcntl(fd, F_GETFL, 0) & ~O_NONBLOCK);
+    WiFiClient::operator=(WiFiClient(fd));
+    return 1;
+  }
+};
+
+ClienteRede  wifiClient;
 PubSubClient mqtt(wifiClient);
+const bool   MQTT_IPV6 = strchr(MQTT_HOST, ':') != nullptr;
 
 // ================= Utilitarios =================
 
@@ -294,14 +342,30 @@ void TaskProcessamento(void* pv) {
   float dist;
   int acima = 0;          // leituras seguidas acima do limiar
   int baixo = 0;          // leituras seguidas "vazia" depois de ter enchido
+  int vaziaTroca = 0;     // leituras seguidas "vazia" durante a troca do saco
   int ult[3] = { 0, 0, 0 };
   for (;;) {
     xQueueReceive(filaLeituras, &dist, portMAX_DELAY);
     int nivel = volumePct(dist);
-    ult[0] = ult[1]; ult[1] = ult[2]; ult[2] = nivel;
-    int sustentado = min(ult[0], min(ult[1], ult[2]));   // um pico isolado nao conta
 
     xSemaphoreTake(mutexLixeira, portMAX_DELAY);
+    // Troca do saco: o sensor esta na tampa, que sai da lixeira. Com ela na mao ou encostada,
+    // o sensor mede a pessoa ou a parede como se fosse lixo. Nada disso vale (sem alerta, sem
+    // historico, sem pico) ate a tampa voltar numa lixeira vazia, ou ate JANELA_MANUAL_MS.
+    if (lixeira.trocando) {
+      vaziaTroca = nivel <= AUTO_NIVEL_VAZIA ? vaziaTroca + 1 : 0;
+      bool expirou = xTaskGetTickCount() - lixeira.trocaDesde >= pdMS_TO_TICKS(JANELA_MANUAL_MS);
+      if (vaziaTroca < CONFIRMA_CHEIA && !expirou) {
+        xSemaphoreGive(mutexLixeira);
+        continue;
+      }
+      lixeira.trocando = false;
+      lixeira.pico = nivel;   // a deteccao automatica recomeca do nivel de agora
+      vaziaTroca = acima = baixo = 0;
+      logMsg("[COLETA] troca do saco %s (%d%%)", expirou ? "encerrada pelo tempo" : "concluida", nivel);
+    }
+    ult[0] = ult[1]; ult[1] = ult[2]; ult[2] = nivel;
+    int sustentado = min(ult[0], min(ult[1], ult[2]));   // um pico isolado nao conta
     Estado anterior = lixeira.estado;
     int limiar = lixeira.limiar;
     acima = nivel >= limiar ? acima + 1 : 0;
@@ -343,38 +407,40 @@ void TaskDescartes(void* pv) {
   for (;;) {
     xSemaphoreTake(semDescartes, portMAX_DELAY);
     xSemaphoreTake(mutexLixeira, portMAX_DELAY);
-    uint32_t total = ++lixeira.descartes;
+    bool conta = !lixeira.trocando;   // mexer na tampa durante a troca do saco nao e descarte
+    uint32_t total = conta ? ++lixeira.descartes : lixeira.descartes;
     xSemaphoreGive(mutexLixeira);
-    logMsg("[DESCARTE] total = %u", (unsigned)total);
+    if (conta) logMsg("[DESCARTE] total = %u", (unsigned)total);
   }
 }
 
 // Acordada por Task Notification: ISR do botao, comando "reset" do painel ou deteccao automatica.
 // O valor da notificacao diz quem avisou (bits ORIGEM_*).
 void TaskEsvaziar(void* pv) {
-  TickType_t ultimaColeta = 0, ultimaManual = 0;
-  bool houveColeta = false, houveManual = false;
+  TickType_t ultimaColeta = 0;
+  bool houveColeta = false;
   for (;;) {
     uint32_t origem = 0;
     xTaskNotifyWait(0, UINT32_MAX, &origem, portMAX_DELAY);
     TickType_t agora = xTaskGetTickCount();
-    bool manual = origem & (ORIGEM_BOTAO | ORIGEM_PAINEL);
-    // Avisos repetidos em menos de JANELA_COLETA_MS sao a mesma coleta. E o funcionario costuma
-    // apertar o botao ANTES de trocar o saco: a deteccao automatica ate JANELA_MANUAL_MS depois
-    // tambem e a mesma coleta. Passado esse tempo, o esvaziamento e registrado normalmente:
-    // assim um botao apertado por engano nao apaga a coleta de verdade que vier depois.
-    bool repetida = houveColeta && agora - ultimaColeta < pdMS_TO_TICKS(JANELA_COLETA_MS);
-    bool mesmaDoManual = !manual && houveManual && agora - ultimaManual < pdMS_TO_TICKS(JANELA_MANUAL_MS);
-    if (repetida || mesmaDoManual) {
+    // O funcionario aperta o botao (ou o painel avisa) ANTES de tirar a tampa: comeca a troca do
+    // saco, e a TaskProcessamento ignora as leituras ate a tampa voltar numa lixeira vazia.
+    // Por isso o esvaziamento que ela veria em seguida nao vira uma segunda coleta.
+    if (origem & (ORIGEM_BOTAO | ORIGEM_PAINEL)) {
       xSemaphoreTake(mutexLixeira, portMAX_DELAY);
-      lixeira.pico = lixeira.nivel;   // a deteccao automatica recomeca a partir do nivel atual
+      if (!lixeira.trocando) logMsg("[ESVAZIAR] troca do saco: leituras ignoradas ate a tampa voltar");
+      lixeira.trocando = true;
+      lixeira.trocaDesde = agora;
+      lixeira.sensorOk = false;   // sem nivel atual: o painel nao mostra nem grava o valor velho
       xSemaphoreGive(mutexLixeira);
-      logMsg("[ESVAZIAR] coleta ja registrada (%s), aviso ignorado", repetida ? "ha pouco" : "pelo botao/painel");
+    }
+    // Avisos repetidos em menos de JANELA_COLETA_MS sao a mesma coleta
+    if (houveColeta && agora - ultimaColeta < pdMS_TO_TICKS(JANELA_COLETA_MS)) {
+      logMsg("[ESVAZIAR] coleta ja registrada ha pouco, aviso ignorado");
       continue;
     }
     houveColeta = true;
     ultimaColeta = agora;
-    if (manual) { houveManual = true; ultimaManual = agora; }
     xSemaphoreTake(mutexLixeira, portMAX_DELAY);
     int nivelAntes = max(lixeira.pico, lixeira.nivel);
     uint32_t descartes = lixeira.descartes;
@@ -421,6 +487,14 @@ void aoReceberComando(char* topico, byte* payload, unsigned int len) {
   }
 }
 
+// Endereco IPv6 da placa: o dado pelo roteador (global ou fd00::), senao o link-local (fe80::)
+String enderecoIPv6() {
+  esp_ip6_addr_t a;
+  if (esp_netif_get_ip6_global(esp_netif_get_handle_from_ifkey("WIFI_STA_DEF"), &a) == ESP_OK)
+    return IPv6Address(a.addr).toString();
+  return WiFi.localIPv6().toString();
+}
+
 bool conectarMqtt() {
   static char clientId[32];
   snprintf(clientId, sizeof(clientId), "ecobin-%s-%06x", DEVICE_ID, (unsigned)(ESP.getEfuseMac() & 0xFFFFFF));
@@ -431,6 +505,8 @@ bool conectarMqtt() {
   JsonDocument info;
   info["local"] = LOCAL;
   info["altura_cm"] = ALTURA_CM;
+  info["rede"] = MQTT_IPV6 ? "IPv6" : "IPv4";   // por qual protocolo esta conexao com o broker foi feita
+  info["ipv6"] = enderecoIPv6();
   publicarJson(TOPICO("info"), info, true);
   mqtt.subscribe(TOPICO("cmd"), 1);
   return true;
@@ -528,6 +604,8 @@ void TaskRede(void* pv) {
       case REDE_WIFI:
         if (WiFi.status() == WL_CONNECTED) {
           logMsg("[REDE] Wi-Fi ok, IP %s", WiFi.localIP().toString().c_str());
+          // IPv6: cria o endereco link-local e pede ao roteador um endereco global (SLAAC)
+          WiFi.enableIpV6();
           configTime(FUSO_S, 0, "pool.ntp.org", "time.google.com");
           espera = BACKOFF_MIN_MS;
           rede = REDE_MQTT;
@@ -544,7 +622,7 @@ void TaskRede(void* pv) {
         if (WiFi.status() != WL_CONNECTED) { inicioWifi = xTaskGetTickCount(); rede = REDE_WIFI; break; }
         logMsg("[REDE] conectando ao broker %s...", MQTT_HOST);
         if (conectarMqtt()) {
-          logMsg("[REDE] MQTT ok");
+          logMsg("[REDE] MQTT ok por %s (IPv6 da placa: %s)", MQTT_IPV6 ? "IPv6" : "IPv4", enderecoIPv6().c_str());
           espera = BACKOFF_MIN_MS;
           enviarTelemetria(true);   // reenvia o estado completo apos (re)conectar
           rede = REDE_ONLINE;

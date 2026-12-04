@@ -8,6 +8,7 @@ historico para o painel por uma API HTTP.
 
 Rotas:
     GET /                               painel (applications/dashboard/index.html)
+    GET /vendor/<arquivo>               bibliotecas do painel (MQTT.js, Chart.js)
     GET /api/saude                      back-end vivo? conectado ao broker? quantos registros?
     GET /api/lixeiras                   estado atual de cada lixeira
     GET /api/lixeiras/<id>/leituras     historico de nivel  (?horas=24)
@@ -241,6 +242,11 @@ def criar_app(db, estado):
     def painel():
         return send_from_directory(PASTA_PAINEL, "index.html")
 
+    @app.get("/vendor/<path:arquivo>")
+    def bibliotecas(arquivo):
+        # MQTT.js e Chart.js ficam no projeto: o painel funciona sem internet
+        return send_from_directory(os.path.join(PASTA_PAINEL, "vendor"), arquivo)
+
     @app.get("/api/saude")
     def saude():
         n = db.consultar("SELECT (SELECT COUNT(*) FROM leituras) AS leituras, (SELECT COUNT(*) FROM eventos) AS eventos")[0]
@@ -283,7 +289,7 @@ def criar_app(db, estado):
 
 def main():
     ap = argparse.ArgumentParser(description="Back-end do EcoBin (MQTT -> SQLite -> API HTTP)")
-    ap.add_argument("--broker", default="127.0.0.1")
+    ap.add_argument("--broker", default="::1", help="padrao: broker deste PC, por IPv6")
     ap.add_argument("--porta", type=int, default=1884)
     ap.add_argument("--usuario", default="backend")
     ap.add_argument("--senha", default=os.environ.get("ECOBIN_SENHA_BACKEND"))

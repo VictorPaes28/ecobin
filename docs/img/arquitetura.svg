@@ -15,7 +15,7 @@
   <!-- Lixeira lx01 -->
   <rect x="40" y="60" width="400" height="400" rx="14" fill="#FFF3EA" stroke="#E85D04" stroke-width="2"/>
   <text x="60" y="95" font-size="20" font-weight="700" fill="#222">Lixeira EcoBin · lx01</text>
-  <text x="60" y="118" font-size="14" fill="#555">ESP32 físico ou simulado no Wokwi</text>
+  <text x="60" y="118" font-size="14" fill="#555">ESP32 DevKit (placa física)</text>
 
   <g font-size="14" fill="#222">
     <rect x="60" y="145" width="170" height="44" rx="8" fill="#fff" stroke="#999"/>
@@ -84,29 +84,29 @@
   <line x1="1178" y1="270" x2="1002" y2="270" stroke="#E85D04" stroke-width="2.4" marker-end="url(#a)"/>
   <text x="1090" y="290" text-anchor="middle" font-size="12" fill="#555">cmd</text>
 
-  <!-- Back-end planejado -->
-  <rect x="1180" y="380" width="380" height="120" rx="14" fill="#fff" stroke="#8A8A8A" stroke-width="2" stroke-dasharray="8 6"/>
-  <text x="1200" y="416" font-size="20" font-weight="700" fill="#444">Back-end Flask (planejado)</text>
-  <text x="1200" y="444" font-size="14" fill="#555">assina ecobin/# e grava o histórico</text>
-  <text x="1200" y="466" font-size="14" fill="#555">Python</text>
+  <!-- Back-end -->
+  <rect x="1180" y="380" width="380" height="120" rx="14" fill="#FFF3EA" stroke="#E85D04" stroke-width="2"/>
+  <text x="1200" y="416" font-size="20" font-weight="700" fill="#222">Back-end Flask (Python)</text>
+  <text x="1200" y="444" font-size="14" fill="#333">assina ecobin/# e grava o histórico</text>
+  <text x="1200" y="466" font-size="14" fill="#333">serve o painel e a API em HTTP :5000</text>
 
-  <path d="M1000,370 H1090 V440 H1178" fill="none" stroke="#8A8A8A" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#g)"/>
-  <text x="1090" y="362" text-anchor="middle" font-size="12" fill="#555">assina</text>
-  <line x1="1370" y1="378" x2="1370" y2="292" stroke="#8A8A8A" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#g)"/>
-  <text x="1380" y="340" font-size="12" fill="#555">histórico (API)</text>
+  <path d="M1000,370 H1090 V440 H1178" fill="none" stroke="#E85D04" stroke-width="2.4" marker-end="url(#a)"/>
+  <text x="1090" y="362" text-anchor="middle" font-size="12" fill="#555">assina (só leitura)</text>
+  <line x1="1370" y1="378" x2="1370" y2="292" stroke="#E85D04" stroke-width="2.4" marker-end="url(#a)"/>
+  <text x="1380" y="340" font-size="12" fill="#555">histórico (API HTTP)</text>
 
-  <rect x="1180" y="560" width="180" height="70" rx="12" fill="#fff" stroke="#8A8A8A" stroke-width="2" stroke-dasharray="8 6"/>
-  <text x="1270" y="592" text-anchor="middle" font-size="16" font-weight="700" fill="#444">SQLite</text>
+  <rect x="1180" y="560" width="180" height="70" rx="12" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="1270" y="592" text-anchor="middle" font-size="16" font-weight="700" fill="#222">SQLite</text>
   <text x="1270" y="612" text-anchor="middle" font-size="12" fill="#555">banco de dados</text>
   <rect x="1380" y="560" width="180" height="70" rx="12" fill="#fff" stroke="#8A8A8A" stroke-width="2" stroke-dasharray="8 6"/>
   <text x="1470" y="592" text-anchor="middle" font-size="16" font-weight="700" fill="#444">Telegram</text>
-  <text x="1470" y="612" text-anchor="middle" font-size="12" fill="#555">alerta (bônus)</text>
-  <line x1="1270" y1="500" x2="1270" y2="558" stroke="#8A8A8A" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#g)"/>
+  <text x="1470" y="612" text-anchor="middle" font-size="12" fill="#555">alerta de cheia (opcional)</text>
+  <line x1="1270" y1="500" x2="1270" y2="558" stroke="#E85D04" stroke-width="2.4" marker-start="url(#a)" marker-end="url(#a)"/>
   <line x1="1470" y1="500" x2="1470" y2="558" stroke="#8A8A8A" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#g)"/>
 
   <!-- Legenda -->
   <line x1="40" y1="700" x2="100" y2="700" stroke="#E85D04" stroke-width="2.4" marker-end="url(#a)"/>
-  <text x="112" y="705" font-size="14" fill="#222">funcionando</text>
+  <text x="112" y="705" font-size="14" fill="#222">fluxo de dados</text>
   <line x1="240" y1="700" x2="300" y2="700" stroke="#8A8A8A" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#g)"/>
-  <text x="312" y="705" font-size="14" fill="#222">planejado para a entrega final</text>
+  <text x="312" y="705" font-size="14" fill="#222">opcional (ligado quando há token do Telegram configurado)</text>
 </svg>

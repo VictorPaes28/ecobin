@@ -16,8 +16,10 @@ if not errorlevel 1 (
   exit /b 0
 )
 echo Broker EcoBin: MQTT na porta 1884, WebSocket na porta 9001
-echo IPs deste PC (use o da rede Wi-Fi, normalmente 192.168.x.x ou 172.x.x.x, no segredos.h do ESP32):
-ipconfig | findstr /c:"IPv4"
+echo IPs deste PC (use o da rede Wi-Fi no MQTT_HOST do segredos.h do ESP32):
+echo   IPv4: normalmente 192.168.x.x ou 172.x.x.x
+echo   IPv6: o "Endereco IPv6" fixo (2... ou fd..., nao o Temporario); sem ele, o de link local (fe80::, sem o %%numero)
+ipconfig | findstr /c:"IPv4" /c:"IPv6"
 echo.
 echo Aqui aparecem os aparelhos conectando e desconectando.
 echo Para ver o conteudo das mensagens, abra monitor.bat.

@@ -140,7 +140,7 @@ class LixeiraVirtual:
 
 def main():
     ap = argparse.ArgumentParser(description="Simulador de lixeiras EcoBin")
-    ap.add_argument("--broker", default="localhost", help="IP do broker (padrao: este PC)")
+    ap.add_argument("--broker", default="::1", help="IP do broker (padrao: este PC, por IPv6)")
     ap.add_argument("--porta", type=int, default=1884, help="1884 = broker local do projeto")
     ap.add_argument("--usuario", default="lixeira")
     ap.add_argument("--senha", default=os.environ.get("ECOBIN_SENHA"),

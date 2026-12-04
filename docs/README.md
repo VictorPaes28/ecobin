@@ -1,12 +1,16 @@
 # Documentação do EcoBin
 
-| Arquivo / pasta | Conteúdo | Situação |
-|---|---|---|
-| `checkpoint/` | Relatório de Check Point (17/11/2026) em PDF e as figuras usadas nele | em andamento |
-| `relatorio/` | Relatório final no modelo CSBC (entrega em 03/12/2026) | não iniciado |
-| `img/` | Prints do painel, do Wokwi e fotos da montagem | em andamento |
+| Pasta | Conteúdo |
+|---|---|
+| `relatorio/` | Relatório final no modelo da SBC (CSBC): `Projeto_Embarcados_Grupo17.pdf` |
+| `checkpoint/` | Relatório do Check Point de 17/11/2026 (PDF) |
+| `img/` | Figuras usadas nos relatórios: arquitetura, esquemático, prints do painel e fotos da montagem |
+
+As figuras `arquitetura.svg` e `esquematico.svg` são as versões editáveis dos PNG.
 
 ## Declaração de uso de IA
 
-Conforme as regras da disciplina, ferramentas de IA foram usadas apenas para revisão de texto.
-<!-- O grupo deve completar: qual ferramenta, em quais partes e de que forma. -->
+Declaro que utilizei a ferramenta de Inteligência Artificial Claude (Anthropic) neste trabalho/atividade para
+organizar a estrutura do relatório, redigir uma versão inicial do texto a partir dos dados e do código do projeto e
+revisar a redação. O uso ocorreu na elaboração do relatório e na documentação do repositório. Revisei criticamente o
+conteúdo gerado e assumo a responsabilidade integral pela versão final apresentada.
