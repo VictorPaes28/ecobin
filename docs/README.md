@@ -10,7 +10,8 @@ A figura `arquitetura.svg` é a versão editável do PNG. O esquemático do circ
 
 ## Declaração de uso de IA
 
-Declaro que utilizei a ferramenta de Inteligência Artificial Claude (Anthropic) neste trabalho/atividade para
-organizar a estrutura do relatório, redigir uma versão inicial do texto a partir dos dados e do código do projeto e
-revisar a redação. O uso ocorreu na elaboração do relatório e na documentação do repositório. Revisei criticamente o
-conteúdo gerado e assumo a responsabilidade integral pela versão final apresentada.
+Declaro que utilizei a ferramenta de Inteligência Artificial Claude (Anthropic) neste trabalho como apoio à revisão
+textual, à conferência do relatório com os requisitos da disciplina e à implementação de partes do código, a partir
+das ideias, decisões e dados definidos pelo grupo. O uso ocorreu na elaboração do relatório, na documentação do
+repositório e no desenvolvimento do firmware e do painel. Revisei criticamente o conteúdo gerado e assumo a
+responsabilidade integral pela versão final apresentada.
