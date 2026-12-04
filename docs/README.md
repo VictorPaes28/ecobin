@@ -4,9 +4,9 @@
 |---|---|
 | `relatorio/` | Relatório final no modelo da SBC (CSBC): `Projeto_Embarcados_Grupo17.pdf` |
 | `checkpoint/` | Relatório do Check Point de 17/11/2026 (PDF) |
-| `img/` | Figuras usadas nos relatórios: arquitetura, esquemático, prints do painel e fotos da montagem |
+| `img/` | Figuras usadas nos relatórios: arquitetura, prints do painel e fotos da montagem |
 
-As figuras `arquitetura.svg` e `esquematico.svg` são as versões editáveis dos PNG.
+A figura `arquitetura.svg` é a versão editável do PNG. O esquemático do circuito fica em `../schematics/`.
 
 ## Declaração de uso de IA
 

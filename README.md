@@ -44,7 +44,7 @@ ecobin/
 │   ├── dashboard/vendor/          # MQTT.js e Chart.js (cópias locais, sem depender de internet)
 │   └── simulador/simulador.py     # lixeiras virtuais lx02–lx04
 ├── broker/                        # Mosquitto local: configuração, ACL e scripts (senhas fora do Git)
-├── schematics/                    # guia de montagem e imagens do circuito
+├── schematics/                    # esquemático do circuito (Wokwi), guia de montagem
 └── docs/                          # relatório final (PDF), relatório do check point e figuras
 ```
 
