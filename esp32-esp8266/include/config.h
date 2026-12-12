@@ -67,10 +67,13 @@
 //      topo   \   /  <- LARGURA_TOPO_CM
 //              \ /   ALTURA_CM: sensor ate o fundo (lixeira vazia)
 //      fundo   ---   <- LARGURA_FUNDO_CM
-#define ALTURA_CM        40.0f  // dica: com a lixeira vazia, ler a distancia no Serial
+// Lixeira do prototipo: pedal, 12 L, boca de 23 x 15 cm, sensor centralizado sob a tampa.
+// ALTURA_CM medida no Serial em 11/12/2026 com a lixeira vazia (leituras de 27,7 a 29,4 cm).
+#define ALTURA_CM        29.0f  // dica: com a lixeira vazia, ler a distancia no Serial
 #define DIST_CHEIA_CM     5.0f  // >= 4 cm: abaixo disso o HC-SR04 nao mede direito (zona cega)
-#define LARGURA_FUNDO_CM 25.0f  // lado ou diametro no fundo
-#define LARGURA_TOPO_CM  25.0f  // lado ou diametro na borda (igual ao fundo = paredes retas)
+// 12 L ~ 23 x 15 x 33 cm: paredes tratadas como retas (fundo nao medido)
+#define LARGURA_FUNDO_CM 15.0f  // lado ou diametro no fundo
+#define LARGURA_TOPO_CM  15.0f  // lado ou diametro na borda (igual ao fundo = paredes retas)
 #define TEMPERATURA_C    28.0f  // temperatura media do local: corrige a velocidade do som
 
 #define NIVEL_ATENCAO  50      // % a partir do qual fica amarelo
@@ -86,6 +89,7 @@
 #define PERIODO_LEITURA_MS  1000
 #define FALHAS_SENSOR          5   // leituras seguidas sem eco para considerar o sensor com falha
 #define INTERVALO_PING_MS     60   // minimo recomendado pelo HC-SR04 entre medicoes
+#define AMOSTRAS               7   // medicoes por leitura (7 x 60 ms cabe no PERIODO_LEITURA_MS)
 #define PAUSA_DESCARTE_MS   2000   // ignora o ultrassonico durante e logo apos um descarte
 // IR com defeito (sujeira, sol, sensibilidade no limite) e ignorado para nao travar a medicao:
 #define IR_TRAVADO_MS      10000   // IR impedindo a medicao (travado ou piscando) por mais que isso = defeito

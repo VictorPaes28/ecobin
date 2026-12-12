@@ -285,18 +285,21 @@ void piscarLedsSemSensor() {
   digitalWrite(PIN_LED_VERMELHO, aceso);
 }
 
-// Mediana de 5 medicoes do ultrassonico -> filaLeituras
+// Media aparada de AMOSTRAS medicoes do ultrassonico -> filaLeituras.
+// O HC-SR04 percebe o eco de ciclo em ciclo do som de 40 kHz: cada medida cai em degraus de ~0,43 cm.
+// A mediana escolhia um desses degraus e a leitura pulava entre eles; a media das medidas do meio
+// (sem a maior e a menor, que levam os ecos falsos) fica entre os degraus e varia menos.
 void TaskSensor(void* pv) {
   TickType_t proximo = xTaskGetTickCount();
   int falhas = 0;   // ciclos seguidos sem eco nenhum
   int alem = 0;     // ciclos seguidos com eco alem do fundo
   TickType_t ultimaMedicao = xTaskGetTickCount();   // ultimo ciclo nao pausado pelo IR
   for (;;) {
-    float v[5];
+    float v[AMOSTRAS];
     int n = 0, nAlem = 0;
     vigiarIR(ultimaMedicao);
     bool pausado = descarteEmAndamento();
-    for (int i = 0; i < 5 && !pausado; i++) {
+    for (int i = 0; i < AMOSTRAS && !pausado; i++) {
       float d = medirDistancia();
       if (d > 0) v[n++] = d;
       else if (d == ALEM_DO_FUNDO) nAlem++;
@@ -306,11 +309,13 @@ void TaskSensor(void* pv) {
     if (!pausado) ultimaMedicao = xTaskGetTickCount();
     if (pausado) {
       // descarte acontecendo: descarta o ciclo inteiro (nao conta como falha do sensor)
-    } else if (n >= 3) {  // mediana so vale com a maioria das medicoes validas
-      for (int i = 1; i < n; i++)  // insertion sort para achar a mediana
+    } else if (n > AMOSTRAS / 2) {  // so vale com a maioria das medicoes validas
+      for (int i = 1; i < n; i++)  // insertion sort
         for (int j = i; j > 0 && v[j] < v[j - 1]; j--) { float t = v[j]; v[j] = v[j - 1]; v[j - 1] = t; }
-      float mediana = v[n / 2];
-      xQueueSend(filaLeituras, &mediana, 0);
+      float soma = 0;
+      for (int i = 1; i < n - 1; i++) soma += v[i];   // sem a menor (v[0]) e a maior (v[n-1])
+      float media = soma / (n - 2);
+      xQueueSend(filaLeituras, &media, 0);
       falhas = alem = 0;
     } else if (nAlem >= 3) {
       // O sensor responde, so que mais longe que a lixeira: nao e defeito de fio, mas tambem nao ha
