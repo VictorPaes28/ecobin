@@ -89,7 +89,8 @@
 #define PERIODO_LEITURA_MS  1000
 #define FALHAS_SENSOR          5   // leituras seguidas sem eco para considerar o sensor com falha
 #define INTERVALO_PING_MS     60   // minimo recomendado pelo HC-SR04 entre medicoes
-#define AMOSTRAS               7   // medicoes por leitura (7 x 60 ms cabe no PERIODO_LEITURA_MS)
+#define AMOSTRAS              11   // medicoes por leitura (11 x 60 ms cabe no PERIODO_LEITURA_MS); papel
+                                   // amassado devolve o eco do topo so em parte delas
 #define PAUSA_DESCARTE_MS   2000   // ignora o ultrassonico durante e logo apos um descarte
 // IR com defeito (sujeira, sol, sensibilidade no limite) e ignorado para nao travar a medicao:
 #define IR_TRAVADO_MS      10000   // IR impedindo a medicao (travado ou piscando) por mais que isso = defeito

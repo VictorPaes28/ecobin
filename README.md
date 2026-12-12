@@ -169,8 +169,9 @@ Vale para seção quadrada ou redonda; com paredes retas (`a = b`) vira `h / H`.
 | Problema | Proteção |
 |---|---|
 | Mão ou objeto passando na frente do sensor durante o descarte | Ultrassônico pausado enquanto o IR está ativo e por 2 s depois (`PAUSA_DESCARTE_MS`) |
-| Saco em pé, objeto caindo, pico isolado | CHEIA só após 3 leituras seguidas acima do limiar (`CONFIRMA_CHEIA`) || Ruído e ecos falsos | 7 medições por leitura (`AMOSTRAS`), exigindo pelo menos 4 válidas; descarta a maior e a menor e tira a média das outras |
-| Degraus de ~0,43 cm do HC-SR04 (ele percebe o eco de ciclo em ciclo do som de 40 kHz) | A média das medições do meio fica entre os degraus, em vez de pular de um para outro |
+| Saco em pé, objeto caindo, pico isolado | CHEIA só após 3 leituras seguidas acima do limiar (`CONFIRMA_CHEIA`) |
+| Ruído e ecos falsos | 11 medições por leitura (`AMOSTRAS`), exigindo pelo menos 6 válidas; vale a segunda menor distância (o topo precisa responder 2 vezes, um eco falso isolado não conta) |
+| Som passando pelos vãos do lixo (papel amassado) até o fundo, ou desviado por superfície inclinada | Esses ecos chegam mais longe que o topo; usar a segunda menor distância, e não a média ou a mediana, evita misturá-los com o topo |
 | Eco do ping anterior dentro da caixa | 60 ms entre medições (recomendação do HC-SR04) |
 | Leitura maior que a lixeira (tampa aberta, eco desviado) | Descartada; após 5 ciclos o nível antigo deixa de valer ("sem leitura do sensor") e o Serial explica "eco além do fundo", diferente de fio solto |
 | Nenhum pulso do HC-SR04 (fio solto, sem energia) | Depois de 5 ciclos: "sem leitura do sensor" no painel e os **3 LEDs piscam juntos** na lixeira |
@@ -205,7 +206,7 @@ Todas leem/escrevem o struct `lixeira` protegido por `mutexLixeira`
 | Task | Prioridade | Core | Função |
 |---|---|---|---|
 | Rede | 2 | 0 | Única dona do Wi-Fi e do MQTT |
-| Sensor | 2 | 1 | Média aparada de 7 medições a cada 1 s |
+| Sensor | 2 | 1 | Segunda menor de 11 medições a cada 1 s |
 | Processamento | 3 | 1 | Nível, estado (com histerese), semáforo de LEDs (verde D33, amarelo D26, vermelho D14) |
 | Alerta | 3 | 1 | Gera o evento CHEIA |
 | Descartes | 2 | 1 | Conta descartes |

@@ -285,10 +285,12 @@ void piscarLedsSemSensor() {
   digitalWrite(PIN_LED_VERMELHO, aceso);
 }
 
-// Media aparada de AMOSTRAS medicoes do ultrassonico -> filaLeituras.
-// O HC-SR04 percebe o eco de ciclo em ciclo do som de 40 kHz: cada medida cai em degraus de ~0,43 cm.
-// A mediana escolhia um desses degraus e a leitura pulava entre eles; a media das medidas do meio
-// (sem a maior e a menor, que levam os ecos falsos) fica entre os degraus e varia menos.
+// Segunda menor de AMOSTRAS medicoes do ultrassonico -> filaLeituras.
+// O lixo esta pelo menos tao alto quanto a superficie mais proxima que devolveu o som. As medidas
+// mais longas sao o som passando pelos vaos (papel amassado) ate o fundo, ou desviado por uma
+// superficie inclinada: a media ou a mediana misturavam esses ecos com o topo e a leitura pulava.
+// A segunda menor (e nao a menor) exige que o topo responda pelo menos 2 vezes: um eco falso isolado
+// mais perto nao conta.
 void TaskSensor(void* pv) {
   TickType_t proximo = xTaskGetTickCount();
   int falhas = 0;   // ciclos seguidos sem eco nenhum
@@ -312,10 +314,8 @@ void TaskSensor(void* pv) {
     } else if (n > AMOSTRAS / 2) {  // so vale com a maioria das medicoes validas
       for (int i = 1; i < n; i++)  // insertion sort
         for (int j = i; j > 0 && v[j] < v[j - 1]; j--) { float t = v[j]; v[j] = v[j - 1]; v[j - 1] = t; }
-      float soma = 0;
-      for (int i = 1; i < n - 1; i++) soma += v[i];   // sem a menor (v[0]) e a maior (v[n-1])
-      float media = soma / (n - 2);
-      xQueueSend(filaLeituras, &media, 0);
+      float topo = v[1];   // segunda menor distancia
+      xQueueSend(filaLeituras, &topo, 0);
       falhas = alem = 0;
     } else if (nAlem >= 3) {
       // O sensor responde, so que mais longe que a lixeira: nao e defeito de fio, mas tambem nao ha
